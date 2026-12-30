@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission 26 — 3D Spacecraft Landing-Leg Simulator</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+
+<body>
+
+    <!-- Custom double-ring cursor -->
+    <div class="cursor-inner"></div>
+    <div class="cursor-outer"></div>
+
+    <!-- Fixed Editorial Overlay -->
+    <div class="cinematic-container">
+        <!-- Top Header -->
+        <header class="main-header">
+            <div class="brand">
+                Mission 26
+                <span class="brand-sub">1-DOF Touchdown Dynamics</span>
+            </div>
+            <nav class="header-nav" id="topNav" aria-label="Slide sections">
+                <a href="#slide-1" class="nav-link active-nav" data-idx="0" aria-current="page">Overview</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-2" class="nav-link" data-idx="1">Context</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-3" class="nav-link" data-idx="2">Geometry</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-4" class="nav-link" data-idx="3" title="Equivalent 1-DOF ODE">ODE</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-5" class="nav-link" data-idx="4" title="4-Leg Numerical Engine">4-Leg</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-6" class="nav-link" data-idx="5">Regimes</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-7" class="nav-link" data-idx="6">Validation</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-8" class="nav-link" data-idx="7">Scaling</a>
+                <span class="nav-dot" aria-hidden="true"></span>
+                <a href="#slide-9" class="nav-link" data-idx="8">Summary</a>
+            </nav>
+            <div class="header-actions">
+                <a href="https://physics-project-one.vercel.app/" target="_blank" rel="noopener noreferrer"
+                    class="contact-btn" aria-label="Launch Live Simulator in a new tab"
+                    title="Launch Live Simulator (opens in new tab)">
+                    <span class="btn-label-long">Launch Sim</span><span class="btn-label-short"
+                        aria-hidden="true">Sim</span>
+                    <span class="btn-arrow" aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- CHAPTER 01: OVERVIEW -->
+        <section class="slide active" id="slide-1">
+            <div class="eyebrow">01 / 09 · Project #26 · B.Tech First-Year Physics · CC-BY-NC-SA 4.0</div>
+            <h1 class="slide-title">Spacecraft <br>Landing-Leg</h1>
+            <div class="two-col-desc">
+                <p class="slide-desc">A <strong>Damped Harmonic Oscillator (1-DOF Spring-Damper)</strong> study applied
+                    to 1:10-scale planetary touchdown dynamics. Dropping a 1.50 kg four-leg lander from H = 0.30 m (v₀ =
+                    2.43 m/s) to balance rebound against payload shock load.</p>
+                <p class="slide-desc">Orbiting live behind this deck is the 4-leg telescopic mechanism (θ = 35°, k_leg =
+                    1500 N/m, ζ = 0.70) achieving <strong>19.0 mm</strong> peak stroke, <strong>17.99 G</strong> peak
+                    load factor, and <strong>0 rebounds</strong>. Use arrow keys or scroll to present.</p>
+            </div>
+            <div class="callout-strip">
+                <span class="callout-pill">Energy Closure <strong>0.00–0.01%</strong></span>
+                <span class="callout-pill">Small-Damping <strong>ω/ω₀ = √(1−ζ²)</strong></span>
+                <span class="callout-pill">Honeycomb Core <strong>15.77 G · 3.80 J</strong></span>
+            </div>
+        </section>
+
+        <!-- CHAPTER 02: REAL-WORLD CONTEXT -->
+        <section class="slide" id="slide-2">
+            <div class="eyebrow">02 / 09 · Damped Oscillations · Real-World Frame</div>
+            <h2 class="slide-title">The Touchdown <br>Trade-Off</h2>
+            <p class="slide-desc" style="max-width: 660px;">One landing-leg mechanism must absorb touchdown kinetic
+                energy while preventing four distinct failure modes:</p>
+            <div class="failure-grid" aria-label="Four touchdown failure modes">
+                <div class="failure-badge">
+                    <span class="failure-icon" aria-hidden="true">⤴</span>
+                    <span><strong>Bouncing</strong> <span class="failure-sub">· unchecked rebound</span></span>
+                </div>
+                <div class="failure-badge">
+                    <span class="failure-icon" aria-hidden="true">⤓</span>
+                    <span><strong>Bottoming Out</strong> <span class="failure-sub">· 50 mm hard stop</span></span>
+                </div>
+                <div class="failure-badge">
+                    <span class="failure-icon" aria-hidden="true">⚡</span>
+                    <span><strong>G-Limits</strong> <span class="failure-sub">· payload &gt; 22.0 G</span></span>
+                </div>
+                <div class="failure-badge">
+                    <span class="failure-icon" aria-hidden="true">◺</span>
+                    <span><strong>Tip-Over</strong> <span class="failure-sub">· slope &amp; drift roll</span></span>
+                </div>
+            </div>
+            <div class="cards-3">
+                <div class="mini-card">
+                    <div class="mini-meta">1969 · Apollo Lunar Module</div>
+                    <div class="mini-metric">≤ 3.0 m/s</div>
+                    <p class="mini-text">4 tripod legs with crushable aluminum honeycomb absorbers. Envelope: ≤ 3.0 m/s
+                        vertical, or 2.1 m/s V + 1.2 m/s H (NASA TN D-6850).</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">2023 · Chandrayaan-3 Vikram</div>
+                    <div class="mini-metric">≤ 2.0 m/s</div>
+                    <p class="mini-text">4 reinforced landing legs with crushable lunar touchdown absorbers. Nominal
+                        envelope: ≤ 2.0 m/s V, ≤ 0.5 m/s H, ≤ 12° slope (ISRO).</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">2015+ · Falcon 9 First Stage</div>
+                    <div class="mini-metric">4 Legs · Al Core</div>
+                    <p class="mini-text">4 carbon-fiber &amp; aluminum-honeycomb legs with high-pressure pneumatic
+                        deployment and replaceable crush cores. Scope: reusable linear spring-damper + optional
+                        honeycomb mode.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 03: GEOMETRY & FREE BODY DIAGRAM -->
+        <section class="slide" id="slide-3">
+            <div class="split-grid">
+                <div>
+                    <div class="eyebrow">03 / 09 · 1:10 Scale Geometry &amp; Baseline</div>
+                    <h2 class="slide-title">Four Splayed <br>Struts</h2>
+                    <p class="slide-desc" style="margin-bottom: 14px;">Four symmetric telescopic legs inclined at
+                        <strong>θ = 35°</strong> from vertical (placed at 45°, 135°, 225°, 315°). At peak compression (t
+                        = 0.272 s), each strut carries F_ax = 27.2 N resolving into N₁ = 22.3 N vertical and 15.6 N
+                        outward splay.
+                    </p>
+                    <div class="glass-panel">
+                        <div class="panel-label"><span>Mechanism &amp; Earth Baseline (g = 9.81 m/s²)</span><span
+                                class="badge">1:10 Scale</span></div>
+                        <div class="spec-grid">
+                            <div class="spec-cell">
+                                <div class="spec-k">Strut L₀ / Stroke</div>
+                                <div class="spec-v">220 / 50 mm</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Stance Dia.</div>
+                                <div class="spec-v">456.4 mm</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">End Stop (&gt;50mm)</div>
+                                <div class="spec-v">80 kN/m</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Lander Mass <span class="math-sym">m</span></div>
+                                <div class="spec-v">1.50 kg</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Drop H · <span class="math-sym">v₀</span></div>
+                                <div class="spec-v">0.30 m · 2.43 m/s</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Stiffness <span class="math-sym">k_leg</span></div>
+                                <div class="spec-v">1500 N/m</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Damping <span class="math-sym">ζ · b_eff</span></div>
+                                <div class="spec-v">0.70 · 108.8</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Pad Friction <span class="math-sym">μ</span></div>
+                                <div class="spec-v">0.75 (≥0.70)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k">Load Limit G_max</div>
+                                <div class="spec-v">22.0 G</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-label"><span>Free Body Diagram · Leg #1 &amp; Footpad (t = 0.272 s)</span><span
+                            class="badge">Peak Comp.</span></div>
+                    <svg class="fbd-svg" viewBox="0 0 420 185" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                                orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                            </marker>
+                            <marker id="arrBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                                orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                            </marker>
+                            <marker id="arrGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6"
+                                orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80" />
+                            </marker>
+                        </defs>
+                        <path d="M0 45 H420 M0 90 H420 M0 135 H420 M105 0 V185 M210 0 V185 M315 0 V185"
+                            stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+                        <!-- Left: Isolated Leg #1 -->
+                        <text x="14" y="18" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">ISOLATED LEG #1 (θ
+                            = 35°)</text>
+                        <line x1="72" y1="36" x2="128" y2="148" stroke="#94a3b8" stroke-width="6"
+                            stroke-linecap="round" />
+                        <polyline points="86,44 98,52 88,64 102,72 92,84 106,92 98,104 112,112" fill="none"
+                            stroke="#38bdf8" stroke-width="1.8" />
+                        <line x1="128" y1="146" x2="96" y2="82" stroke="#fb7185" stroke-width="2.5"
+                            marker-end="url(#arrRed)" />
+                        <text x="14" y="96" fill="#fda4af" font-family="JetBrains Mono" font-size="9.5">F_ax = 27.2
+                            N</text>
+                        <line x1="128" y1="168" x2="128" y2="96" stroke="#38bdf8" stroke-width="2.2"
+                            marker-end="url(#arrBlue)" />
+                        <text x="136" y="122" fill="#7dd3fc" font-family="JetBrains Mono" font-size="9.5">N₁ = 22.3
+                            N</text>
+                        <line x1="108" y1="150" x2="148" y2="150" stroke="#cbd5e1" stroke-width="4"
+                            stroke-linecap="round" />
+
+                        <line x1="215" y1="12" x2="215" y2="173" stroke="rgba(255,255,255,0.12)"
+                            stroke-dasharray="4 4" />
+
+                        <!-- Right: Footpad #1 Alone -->
+                        <text x="230" y="18" fill="#94a3b8" font-family="JetBrains Mono" font-size="9">FOOTPAD #1 FORCE
+                            BALANCE</text>
+                        <line x1="230" y1="148" x2="405" y2="148" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" />
+                        <rect x="295" y="138" width="44" height="10" rx="3" fill="#1e293b" stroke="#cbd5e1"
+                            stroke-width="1.5" />
+                        <line x1="286" y1="62" x2="315" y2="134" stroke="#fb7185" stroke-width="2.4"
+                            marker-end="url(#arrRed)" />
+                        <line x1="286" y1="62" x2="286" y2="134" stroke="#fb7185" stroke-width="1.3"
+                            stroke-dasharray="3 3" />
+                        <line x1="286" y1="134" x2="314" y2="134" stroke="#fb7185" stroke-width="1.3"
+                            stroke-dasharray="3 3" />
+                        <text x="228" y="88" fill="#fda4af" font-family="JetBrains Mono" font-size="9">F·cosθ = 22.3
+                            N</text>
+                        <text x="322" y="114" fill="#fda4af" font-family="JetBrains Mono" font-size="9">F·sinθ = 15.6
+                            N</text>
+                        <line x1="317" y1="176" x2="317" y2="152" stroke="#38bdf8" stroke-width="2.2"
+                            marker-end="url(#arrBlue)" />
+                        <text x="326" y="170" fill="#7dd3fc" font-family="JetBrains Mono" font-size="9">N₁ = 22.3
+                            N</text>
+                        <line x1="314" y1="148" x2="262" y2="148" stroke="#4ade80" stroke-width="2"
+                            marker-end="url(#arrGreen)" />
+                        <text x="228" y="168" fill="#86efac" font-family="JetBrains Mono" font-size="9">μ ≥ tan35°
+                            OK</text>
+                    </svg>
+                    <p class="mini-text" style="margin-top: 10px;">Pad friction actively resists the outward radial
+                        splay component <code>F_ax·sinθ</code>. Keeping <strong>μ = 0.75 ≥ tan(35°) = 0.70</strong>
+                        prevents radial footpad slip.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 04: EQUIVALENT 1-DOF ODE -->
+        <section class="slide" id="slide-4">
+            <div class="split-grid">
+                <div>
+                    <div class="eyebrow">04 / 09 · OpenStax §15.5 · Damped Harmonic Oscillator</div>
+                    <h2 class="slide-title">Equivalent <br>1-DOF Model</h2>
+                    <p class="slide-desc">Resolving all four symmetric splayed legs along the vertical axis yields a
+                        single equivalent spring-damper mass system around static equilibrium <code>u = y − y_eq</code>.
+                        Engineered damping near <code>b_c</code> eliminates bounces while managing peak G-load.</p>
+                    <div class="cards-2" style="margin-top: 16px;">
+                        <div class="mini-card">
+                            <div class="mini-meta">Effective Stiffness</div>
+                            <div class="mini-metric">4026 N/m</div>
+                            <p class="mini-text">k_eff = 4·k_leg·cos²(35°)</p>
+                        </div>
+                        <div class="mini-card">
+                            <div class="mini-meta">Critical Damping b_c</div>
+                            <div class="mini-metric">155.4 N·s/m</div>
+                            <p class="mini-text">b_eff = ζ·b_c = 108.8 at ζ = 0.70</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-label"><span>Governing Force Balance &amp; Analytic Solution</span><span
+                            class="badge">Closed-Form</span></div>
+                    <div class="eq-big">m·u″ + b_eff·u′ + k_eff·u = 0</div>
+                    <div class="eq-list">
+                        <div class="eq-row">
+                            <span>k_eff = 4·k_leg·cos²θ = 4026 N/m</span>
+                            <span class="eq-gloss">→ vertical stiffness</span>
+                        </div>
+                        <div class="eq-row">
+                            <span>b_c = √(4·m·k_eff) = 155.4 N·s/m</span>
+                            <span class="eq-gloss">→ critical damping</span>
+                        </div>
+                        <div class="eq-row">
+                            <span>y_eq = m·g / k_eff = 3.7 mm</span>
+                            <span class="eq-gloss">→ static sag</span>
+                        </div>
+                        <div class="eq-row">
+                            <span>ω₀ = √(k_eff / m) = 51.81 rad/s</span>
+                            <span class="eq-gloss">→ natural freq.</span>
+                        </div>
+                        <div class="eq-row">
+                            <span>ω_d = ω₀·√(1 − ζ²)</span>
+                            <span class="eq-gloss">→ damped freq.</span>
+                        </div>
+                        <div class="eq-row">
+                            <span>u(t) = A₀·e^(−αt)·cos(ω_d·t + φ)</span>
+                            <span class="eq-gloss">→ α = ζ·ω₀ decay rate</span>
+                        </div>
+                    </div>
+                    <p class="mini-text">Undamped SHM is rare in practice because friction, drag, and hysteresis always
+                        dissipate energy. Gravity shifts the static rest point by <code>y_eq</code> without changing
+                        natural frequency <code>ω₀</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 05: 4-LEG NUMERICAL ENGINE -->
+        <section class="slide" id="slide-5">
+            <div class="eyebrow">05 / 09 · Velocity Verlet (dt = 0.0001 s · timestep) · Interactive WebGL App</div>
+            <h2 class="slide-title">Beyond Ideal <br>1-DOF Theory</h2>
+            <p class="slide-desc" style="max-width: 780px;">Integrated via <strong>2nd-order Velocity Verlet</strong>
+                with trapezoidal dissipation quadrature and exact peak-frame capture — achieving <strong>0.00–0.01%
+                    energy closure</strong> across all baseline runs in a zero-build static web app.</p>
+            <div class="cards-4">
+                <div class="mini-card">
+                    <div class="mini-meta">01 · 3D Strut Geometry</div>
+                    <div class="mini-metric">F_ax ≥ 0 <span class="metric-gloss">→ strut load</span></div>
+                    <p class="mini-text">Tracks exact changing leg angle θ(t) during compression with unilateral ground
+                        contact, clamping tensile dips near ζ ≈ 0.70.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">02 · Mechanical End-Stop</div>
+                    <div class="mini-metric">50 mm Stop <span class="metric-gloss">→ max stroke</span></div>
+                    <p class="mini-text">Stiff bottom-out bumper (k_stop = 80 kN/m, bumper stiffness; ζ = 0.65) engages
+                        past 50 mm axial stroke and triggers a live edge-case banner.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">03 · Splay Friction (C2)</div>
+                    <div class="mini-metric">μ ≥ tan(θ+|α|) <span class="metric-gloss">→ no-slip</span></div>
+                    <p class="mini-text">Enforces Coulomb friction against outward radial leg thrust F_ax·sinθ while
+                        conserving total energy to 0.00% during slip.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">04 · 2D Pitch &amp; Web UX</div>
+                    <div class="mini-metric">7-Step Tour <span class="metric-gloss">→ pitch &amp; UI</span></div>
+                    <p class="mini-text">Planar pitch, 6 hull vertices (25 kN/m), stick-slip hold (&lt;4 mm/s), plus
+                        Explain Mode, 3-view FBD, PNG/WebM/CSV export.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 06: FIVE DAMPING REGIMES (INTERACTIVE) -->
+        <section class="slide" id="slide-6">
+            <div class="split-grid">
+                <div>
+                    <div class="eyebrow">06 / 09 · Earth Baseline Sweep · Click Any Regime</div>
+                    <h2 class="slide-title">Five Damping <br>Regimes</h2>
+                    <div class="glass-panel" style="margin-top: 8px;">
+                        <div class="panel-label"><span>m = 1.50 kg · H = 0.30 m · G_limit = 22.0 G</span><span
+                                class="badge">Sweet Spot</span></div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Regime</th>
+                                    <th><span class="math-sym">ζ · b_eff</span></th>
+                                    <th>Peak G</th>
+                                    <th>Stroke</th>
+                                    <th>Bounces</th>
+                                    <th>Settle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="row-warn">
+                                    <td>Undamped</td>
+                                    <td>0.00 · 0</td>
+                                    <td>12.01 G</td>
+                                    <td>41.7 mm</td>
+                                    <td>9 (300mm)</td>
+                                    <td>&gt;4.75 s</td>
+                                </tr>
+                                <tr class="row-warn">
+                                    <td>Underdamped</td>
+                                    <td>0.15 · b&lt;b_c</td>
+                                    <td>10.52 G</td>
+                                    <td>33.7 mm</td>
+                                    <td>3 (115mm)</td>
+                                    <td>1.64 s</td>
+                                </tr>
+                                <tr class="row-pass">
+                                    <td>Fast-Settle</td>
+                                    <td>0.80 · 0.8b_c</td>
+                                    <td>20.55 G</td>
+                                    <td>17.6 mm</td>
+                                    <td>0 (0mm)</td>
+                                    <td>0.38 s</td>
+                                </tr>
+                                <tr class="row-fail">
+                                    <td>Critical</td>
+                                    <td>1.00 · b_c</td>
+                                    <td>25.67 G</td>
+                                    <td>15.2 mm</td>
+                                    <td>0 (0mm)</td>
+                                    <td>0.38 s</td>
+                                </tr>
+                                <tr class="row-fail">
+                                    <td>Overdamped</td>
+                                    <td>1.40 · b&gt;b_c</td>
+                                    <td>35.92 G</td>
+                                    <td>11.9 mm</td>
+                                    <td>0 (0mm)</td>
+                                    <td>0.40 s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="symbol-legend">
+                            <span><strong>ζ</strong> → damping ratio</span>
+                            <span><strong>b_eff</strong> → vertical damping</span>
+                            <span><strong>s(t)</strong> → strut stroke</span>
+                            <span><strong>α</strong> → decay rate</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-label">
+                        <span>Live s(t) Response &amp; 3D Lander Drop Demo</span>
+                        <span class="badge-group">
+                            <button type="button" class="replay-hint" id="replayHint"
+                                title="Click the selected regime button (or here) to replay drop">↻ Replay</button>
+                            <span class="badge" id="activeRegimeBadge">ζ = 0.70</span>
+                        </span>
+                    </div>
+                    <div class="regime-btns" id="regimeBtns">
+                        <button class="regime-btn" data-zeta="0.00">ζ=0.00</button>
+                        <button class="regime-btn" data-zeta="0.15">ζ=0.15</button>
+                        <button class="regime-btn selected" data-zeta="0.70">ζ=0.70</button>
+                        <button class="regime-btn" data-zeta="0.80">ζ=0.80</button>
+                        <button class="regime-btn" data-zeta="1.00">ζ=1.00</button>
+                        <button class="regime-btn" data-zeta="1.40">ζ=1.40</button>
+                    </div>
+                    <canvas id="dampingCanvas" width="520" height="165"></canvas>
+                    <div class="plot-caption">
+                        <span id="plotMetaLeft">Peak: 19.0 mm · 17.99 G · 0 bounces</span>
+                        <span id="plotMetaRight">Envelope: ±A₀e^(−36.3t)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 07: ENERGY CLOSURE & ANALYTIC VALIDATION -->
+        <section class="slide" id="slide-7">
+            <div class="split-grid">
+                <div>
+                    <div class="eyebrow">07 / 09 · Conservation &amp; Closed-Form Verification</div>
+                    <h2 class="slide-title">Analytic <br>Validation</h2>
+                    <p class="slide-desc" style="margin-bottom: 10px;">Total energy <code>E_k + E_g + E_s + E_d</code>
+                        closes to <strong>0.00–0.01%</strong> across baseline runs (0.0008% at b = 0 with 9 constant
+                        peaks, and monotonic stability verified up to <strong>b = 10·b_c</strong>).</p>
+                    <div class="callout-strip" style="margin-top: 0; margin-bottom: 12px;">
+                        <span class="callout-pill">Energy Closure <strong>0.00–0.01%</strong></span>
+                        <span class="callout-pill">Small-Damping Limit <strong>ω/ω₀ = 0.999 @ ζ=0.05</strong></span>
+                    </div>
+                    <div class="glass-panel">
+                        <div class="panel-label"><span>Small-Damping Limit · <span class="math-sym">ω/ω₀ = √(1 − ζ²)</span></span><span
+                                class="badge">51.81 rad/s</span></div>
+                        <div class="spec-grid">
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">ζ</span> = 0.05</div>
+                                <div class="spec-v">0.999 (47.7)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">ζ</span> = 0.15</div>
+                                <div class="spec-v">0.989 (47.6)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">ζ</span> = 0.50</div>
+                                <div class="spec-v">0.866 (42.6)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">ζ</span> = 0.80</div>
+                                <div class="spec-v">0.600 (30.9)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">ζ</span> = 1.00</div>
+                                <div class="spec-v">0.000 (ω = 0)</div>
+                            </div>
+                            <div class="spec-cell">
+                                <div class="spec-k"><span class="math-sym">b = 10·b_c</span></div>
+                                <div class="spec-v">0.57% E, 0 jitter</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-label"><span>Analytic 1-DOF vs. 4-Leg Simulator Agreement</span><span
+                            class="badge">12 Tests Pass</span></div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th><span class="math-sym">ζ</span></th>
+                                <th>Analytic G</th>
+                                <th>Sim G</th>
+                                <th>Stroke · <span class="math-sym">ω_d</span></th>
+                                <th>Δ vs Closed-Form</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="row-pass">
+                                <td>0.70</td>
+                                <td>17.94 G</td>
+                                <td>17.99 G</td>
+                                <td>19.0 mm · 37.07</td>
+                                <td>+0.29% G · +0.19% ω_d</td>
+                            </tr>
+                            <tr class="row-pass">
+                                <td>0.80</td>
+                                <td>20.50 G</td>
+                                <td>20.55 G</td>
+                                <td>17.6 mm · 30.89</td>
+                                <td>+0.25% G · −0.62% ω_d</td>
+                            </tr>
+                            <tr class="row-cool">
+                                <td>1.40</td>
+                                <td>35.88 G</td>
+                                <td>35.92 G</td>
+                                <td>11.9 mm · N/A</td>
+                                <td>+0.12% G (overdamped)</td>
+                            </tr>
+                            <tr class="row-warn">
+                                <td>0.15</td>
+                                <td>11.59 G</td>
+                                <td>10.52 G</td>
+                                <td>33.7 mm · 47.56</td>
+                                <td>−9.24% G (large stroke)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="mini-text" style="margin-top: 10px;"><strong>Why Δ = −9.24% at ζ = 0.15?</strong> Above
+                        ~20 mm stroke, the 4-leg engine updates the true increasing leg angle θ(t), slightly softening
+                        vertical stiffness vs. the constant-angle linear approximation <code>s ≈ y·cosθ</code>.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 08: FAILURE MODES & 1:10 FROUDE SCALING -->
+        <section class="slide" id="slide-8">
+            <div class="split-grid">
+                <div>
+                    <div class="eyebrow">08 / 09 · Slopes, Other Worlds &amp; Similitude</div>
+                    <h2 class="slide-title">Failure Modes <br>&amp; Scaling</h2>
+                    <div class="callout-strip" style="margin-top: 0; margin-bottom: 8px;">
+                        <span class="callout-pill">Slopes &amp; Tip-Over <strong>α = 25° (max 45.4°)</strong></span>
+                        <span class="callout-pill">Honeycomb Core <strong>15.77 G · 3.80 J</strong></span>
+                    </div>
+                    <div class="cards-2" style="margin-top: 10px;">
+                        <div class="mini-card">
+                            <div class="mini-meta">Multi-World Gravity</div>
+                            <div class="mini-metric">9.81 · 3.71 · 1.62</div>
+                            <p class="mini-text">Earth, Mars &amp; Moon: lower g reduces v₀, y_eq, and peak G while ω₀
+                                and b_c stay invariant.</p>
+                        </div>
+                        <div class="mini-card">
+                            <div class="mini-meta">Footpad Splay Slip</div>
+                            <div class="mini-metric">17.99 → 9.17 G</div>
+                            <p class="mini-text">Dropping μ from 0.75 to 0.50 (&lt; tan 35°) triggers outward slip,
+                                halving vertical stiffness (0.00% E).</p>
+                        </div>
+                        <div class="mini-card">
+                            <div class="mini-meta">Dynamic Tip-Over</div>
+                            <div class="mini-metric">α = 25°, v_x = 2.2</div>
+                            <p class="mini-text">Inside static limit α_max = 45.4°, yet drift momentum tips the lander
+                                (max |φ−α| = 280.3°).</p>
+                        </div>
+                        <div class="mini-card">
+                            <div class="mini-meta">Crushable Honeycomb</div>
+                            <div class="mini-metric">15.77 G · 3.80 J</div>
+                            <p class="mini-text">Optional 60 N/leg elastic-plastic core caps peak G below spring-damper
+                                with 0 rebounds.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel">
+                    <div class="panel-label"><span>1:10 Froude Scaling · Fr = v / √(g·L) = const</span><span
+                            class="badge">λ = 1 : 10</span></div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Quantity</th>
+                                <th>Scale Law</th>
+                                <th>1:10 Model ↔ Full-Scale</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Length / Stroke</td>
+                                <td>λ = 0.1×</td>
+                                <td>220 mm ↔ 2.20 m</td>
+                            </tr>
+                            <tr>
+                                <td>Mass (same ρ)</td>
+                                <td>λ³ = 0.001×</td>
+                                <td>1.50 kg ↔ 1500 kg</td>
+                            </tr>
+                            <tr>
+                                <td>Stiffness k_leg</td>
+                                <td>λ² = 0.01×</td>
+                                <td>1500 N/m ↔ 150 kN/m</td>
+                            </tr>
+                            <tr>
+                                <td>Speed &amp; Time</td>
+                                <td>√λ = 0.316×</td>
+                                <td>0.79 m/s ↔ 2.50 m/s</td>
+                            </tr>
+                            <tr class="row-pass">
+                                <td>Peak G &amp; ζ</td>
+                                <td>1 : 1 Invariant</td>
+                                <td>Carry over identically</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="mini-text" style="margin-top: 10px;">The built-in <strong>Auto-apply 1:10 Froude
+                            Scaling</strong> toggle maps full-scale spacecraft targets (1500 kg, 2.5 m/s, 150 kN/m)
+                        directly to benchtop inputs (1.50 kg, H = 0.032 m, 1500 N/m).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER 09: SUMMARY & REFERENCES -->
+        <section class="slide" id="slide-9">
+            <div class="eyebrow">09 / 09 · Conclusions · Live Demo &amp; References</div>
+            <h2 class="slide-title">Safe Smooth <br>Touchdown</h2>
+            <div class="callout-strip" style="margin-top: 0; margin-bottom: 2px;">
+                <span class="callout-pill">Energy Closure <strong>0.00–0.01%</strong></span>
+                <span class="callout-pill">Small-Damping <strong>ω/ω₀ = √(1−ζ²)</strong></span>
+                <span class="callout-pill">Slopes &amp; Tip-Over <strong>α = 25°</strong></span>
+                <span class="callout-pill">Crushable Honeycomb <strong>15.77 G</strong></span>
+            </div>
+            <div class="cards-4">
+                <div class="mini-card">
+                    <div class="mini-meta">01 · Sweet Spot</div>
+                    <div class="mini-metric">ζ ≈ 0.70–0.80</div>
+                    <p class="mini-text">Zero rebounds, 0.38 s settling time, and 17.99–20.55 G peak load — safely
+                        inside the 22.0 G limit without viscous shock spikes.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">02 · Validated Engine</div>
+                    <div class="mini-metric">0.00–0.01% E</div>
+                    <p class="mini-text">2nd-order Velocity Verlet (dt = 0.0001 s), +0.1% to +0.3% analytic agreement,
+                        12 Node.js tests &amp; 4-viewport audit with 0 errors.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">03 · Live Demo Flow</div>
+                    <div class="mini-metric">Interactive</div>
+                    <p class="mini-text">7-step Explain Mode, decay envelope, 3-regime sweep, splay slip (μ=0.50), slope
+                        tip-over, Moon/Mars gravity &amp; honeycomb.</p>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-meta">04 · Sources &amp; License</div>
+                    <div class="mini-metric">CC-BY-NC-SA</div>
+                    <p class="mini-text">Adapted from OpenStax Univ. Physics Vol. 1 (§15.5) · NASA TN D-6850 (Apollo LM)
+                        · ISRO Chandrayaan-3 · SpaceX Falcon 9.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Minimal Right-Edge 9-Slide Progress Rail -->
+    <div class="story-dashes" id="storyDashes" aria-label="Slide progress">
+        <div class="story-dash" data-idx="0" title="01 · Overview">
+            <div class="story-dash-fill" id="dash-fill-1"></div>
+        </div>
+        <div class="story-dash" data-idx="1" title="02 · Context">
+            <div class="story-dash-fill" id="dash-fill-2"></div>
+        </div>
+        <div class="story-dash" data-idx="2" title="03 · Geometry">
+            <div class="story-dash-fill" id="dash-fill-3"></div>
+        </div>
+        <div class="story-dash" data-idx="3" title="04 · 1-DOF ODE">
+            <div class="story-dash-fill" id="dash-fill-4"></div>
+        </div>
+        <div class="story-dash" data-idx="4" title="05 · 4-Leg Engine">
+            <div class="story-dash-fill" id="dash-fill-5"></div>
+        </div>
+        <div class="story-dash" data-idx="5" title="06 · Regimes">
+            <div class="story-dash-fill" id="dash-fill-6"></div>
+        </div>
+        <div class="story-dash" data-idx="6" title="07 · Validation">
+            <div class="story-dash-fill" id="dash-fill-7"></div>
+        </div>
+        <div class="story-dash" data-idx="7" title="08 · Scaling">
+            <div class="story-dash-fill" id="dash-fill-8"></div>
+        </div>
+        <div class="story-dash" data-idx="8" title="09 · Summary">
+            <div class="story-dash-fill" id="dash-fill-9"></div>
+        </div>
+    </div>
+
+    <!-- Presenter Controls -->
+    <div class="presenter-bar">
+        <div class="pres-controls">
+            <button class="pres-btn" id="prevSlideBtn" title="Previous (Left Arrow)">← PREV</button>
+            <span class="pres-counter" id="slideCounter">01 / 09</span>
+            <button class="pres-btn" id="nextSlideBtn" title="Next (Right Arrow / Space)">NEXT →</button>
+        </div>
+        <div class="speaker-cue" id="speakerCue" aria-live="polite">
+            <span class="speaker-dot" aria-hidden="true"></span>
+            <span id="speakerLabel">Speaker 1 / 4 · Overview &amp; Mission</span>
+            <span class="handoff-tag" id="speakerHandoff" hidden>Handoff → S2</span>
+        </div>
+        <div class="footer-right">
+            <div class="scroll-hint">Scroll, ← / → or 1–9 · S for Sim</div>
+            <button type="button" class="kbd-help-btn" id="kbdHelpBtn" commandfor="kbdLegend" command="toggle-popover"
+                aria-label="Toggle keyboard shortcuts legend" title="Keyboard shortcuts (?)">?</button>
+        </div>
+    </div>
+
+    <!-- Declarative Popover Keyboard Shortcuts Legend -->
+    <div id="kbdLegend" class="kbd-legend" popover="auto" role="status">
+        <span><kbd>←</kbd> / <kbd>→</kbd> : Slide</span>
+        <span class="kbd-sep" aria-hidden="true">·</span>
+        <span><kbd>S</kbd> : Open Sim</span>
+        <span class="kbd-sep" aria-hidden="true">·</span>
+        <span><kbd>1</kbd>–<kbd>9</kbd> : Jump</span>
+        <span class="kbd-sep" aria-hidden="true">·</span>
+        <span><kbd>?</kbd> : Hide</span>
+    </div>
+
+    <!-- Fixed Fullscreen WebGL Canvas -->
+    <canvas id="webgl"></canvas>
+
+    <script type="module" src="./app.js"></script>
+</body>
+
+</html>
